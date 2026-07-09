@@ -1,0 +1,94 @@
+{
+  "hospital": {
+    "name": "CPR Hospital",
+    "full_name": "Chhatrapati Pramilaraje Hospital",
+    "type": "Government Hospital",
+    "city": "Kolhapur",
+    "state": "Maharashtra",
+    "country": "India",
+    "address": "Dasara Chowk, Kolhapur, Maharashtra",
+    "description": "CPR Hospital is a Government Hospital in Kolhapur providing healthcare services to patients from Kolhapur and nearby districts."
+  },
+
+  "services": [
+    "Emergency",
+    "OPD",
+    "IPD",
+    "ICU",
+    "Blood Bank",
+    "Laboratory",
+    "Radiology",
+    "Pharmacy",
+    "CT Scan",
+    "MRI",
+    "X-Ray",
+    "Ultrasound",
+    "Ambulance"
+  ],
+
+  "departments": [
+    "General Medicine",
+    "General Surgery",
+    "Orthopedics",
+    "ENT",
+    "Ophthalmology",
+    "Dental",
+    "Dermatology",
+    "Pediatrics",
+    "Gynecology",
+    "Obstetrics",
+    "Psychiatry",
+    "Radiology"
+  ],
+
+  "contact": {
+    "phone": "7889066202",
+    "email": "sakshi3661@gmail.com",
+    "website": "www.cprhospital.com"
+  },
+
+  "timings": {
+    "emergency": "24 Hours",
+    "opd": "9 AM -6 PM"
+  },
+
+  "faq": [
+    {
+      "question": "Where is CPR Hospital located?",
+      "answer": "CPR Hospital is located at Dasara Chowk, Kolhapur."
+    },
+    {
+      "question": "Is CPR Hospital Government or Private?",
+      "answer": "CPR Hospital is a Government Hospital."
+    },
+    {
+      "question": "Does CPR Hospital provide emergency services?",
+      "answer": "Yes. Emergency services are available."
+    },
+    {
+      "question": "Does CPR Hospital have ICU?",
+      "answer": "Yes. ICU services are available."
+    },
+    {
+      "question": "Does CPR Hospital have Blood Bank?",
+      "answer": "Yes. Blood Bank services are available."
+    },
+    {
+      "question": "Does CPR Hospital provide OPD services?",
+      "answer": "Yes. OPD services are available."
+    },
+    {
+      "question": "Does CPR Hospital provide ambulance service?",
+      "answer": "Yes. Ambulance service is available."
+    }
+  ],
+
+  "rules": {
+    "hospital_only": true,
+    "allow_general_medical": true,
+    "never_guess": true,
+    "never_create_fake_information": true,
+    "unknown_reply": "Sorry, I don't have that information.",
+    "unrelated_reply": "Sorry, I can only answer questions related to CPR Hospital and general healthcare information."
+  }
+}

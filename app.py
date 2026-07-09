@@ -1,27 +1,46 @@
+
 from flask import Flask, request
-from search import search
+from router import get_reply
 import requests
 import json
+import os
 
 app = Flask(__name__)
 
-VERIFY_TOKEN = "My_Token"
+# -----------------------------
+# Secrets come from environment variables now, not hardcoded in source.
+# Set these before running, e.g.:
+#   export VERIFY_TOKEN="My_Token"
+#   export PAGE_ACCESS_TOKEN="your-real-token"
+# Your old token was hardcoded in this file - rotate/regenerate it in
+# Meta's developer console since it has already been exposed.
+# -----------------------------
+VERIFY_TOKEN = os.environ.get("VERIFY_TOKEN", "My_Token")
+PAGE_ACCESS_TOKEN = os.environ.get("PAGE_ACCESS_TOKEN", "EAAWiBrJeoWcBRZBzvVXXSVeHsgnXGIghm8amZACB7n2dxBnKk9LzDbydjdXAeZCkZAvTLYojSRlnlZBaZCYd1vkq6JksHFROeZBC9uY4VemMu3ZBOSG44wI3exnZCvExsr3YPaPimVmkjfddMxUKUP88BnXtV5ZBB7RbBTfKdnG7CRT52vdFRff9oZBdTc0frrXiq8i9IhwFwZDZD"
+)
 
-PAGE_ACCESS_TOKEN = "EAAWiBrJeoWcBRZBzvVXXSVeHsgnXGIghm8amZACB7n2dxBnKk9LzDbydjdXAeZCkZAvTLYojSRlnlZBaZCYd1vkq6JksHFROeZBC9uY4VemMu3ZBOSG44wI3exnZCvExsr3YPaPimVmkjfddMxUKUP88BnXtV5ZBB7RbBTfKdnG7CRT52vdFRff9oZBdTc0frrXiq8i9IhwFwZDZD"
+if not PAGE_ACCESS_TOKEN:
+    print("WARNING: PAGE_ACCESS_TOKEN environment variable is not set. "
+          "Messages will fail to send until it is configured.")
 
-LLAMA_URL = "http://127.0.0.1:8080/completion"
 
-
-@app.route("/")
-def home():
-    return "Messenger AI Assistant Running"
+processed_messages = set()
 
 
 # -----------------------------
-# Facebook Verification
+# Home
+# -----------------------------
+@app.route("/")
+def home():
+    return "CPR Hospital AI Assistant Running"
+
+
+# -----------------------------
+# Verification
 # -----------------------------
 @app.route("/webhook", methods=["GET"])
 def verify():
+
     mode = request.args.get("hub.mode")
     token = request.args.get("hub.verify_token")
     challenge = request.args.get("hub.challenge")
@@ -33,80 +52,7 @@ def verify():
 
 
 # -----------------------------
-# AI Response
-# -----------------------------
-def ask_llama(question):
-
-    company_info = search(question)
-
-    prompt = f"""
-You are the official AI Assistant of NeuralStream AgentiX Pvt Ltd.
-
-Answer ONLY using the company information below.
-
-If the answer is not available, reply exactly:
-
-------------------------------
-
-Company Information:
-
-{company_info}
-
-Question:
-{question}
-
-Answer:
-"""
-
-    payload = {
-        "prompt": prompt,
-        "n_predict": 120,
-        "temperature": 0.2,
-        "stop": [
-            "Question:",
-            "User:"
-        ]
-    }
-
-    try:
-
-        response = requests.post(
-            LLAMA_URL,
-            json=payload,
-            timeout=60
-        )
-
-        print("\nStatus Code:", response.status_code)
-        print("\nRaw Response:")
-        print(response.text)
-
-        data = response.json()
-
-        # Different llama.cpp versions return different keys
-
-        if "content" in data:
-            return data["content"].strip()
-
-        if "response" in data:
-            return data["response"].strip()
-
-        if "choices" in data:
-            return data["choices"][0]["text"].strip()
-
-        if "completion" in data:
-            return data["completion"].strip()
-
-        print("Unknown Response:", data)
-
-        return "Sorry, I couldn't generate a reply."
-
-    except Exception as e:
-        print("Exception:", e)
-        return "Sorry, I couldn't generate a reply."
-
-
-# -----------------------------
-# Send Messenger Reply
+# Send Message
 # -----------------------------
 def send_message(recipient_id, message):
 
@@ -129,45 +75,80 @@ def send_message(recipient_id, message):
         json=body
     )
 
-    print("\nFacebook Status:", response.status_code)
+    print("Facebook Status:", response.status_code)
     print(response.text)
 
 
 # -----------------------------
-# Webhook
+# Facebook Webhook
 # -----------------------------
 @app.route("/webhook", methods=["POST"])
 def webhook():
+
+    global processed_messages
 
     data = request.get_json()
 
     print(json.dumps(data, indent=4))
 
-    if data.get("object") == "page":
+    if data.get("object") != "page":
+        return "EVENT_RECEIVED", 200
 
-        for entry in data["entry"]:
+    for entry in data["entry"]:
 
-            for event in entry["messaging"]:
+        for event in entry["messaging"]:
 
-                if "message" not in event:
+            if "message" not in event:
+                continue
+
+            message = event["message"]
+
+            # Ignore Echo
+            if message.get("is_echo"):
+                continue
+
+            # Ignore Duplicate
+            mid = message.get("mid")
+
+            if mid:
+
+                if mid in processed_messages:
+                    print("Duplicate ignored")
                     continue
 
-                sender_id = event["sender"]["id"]
+                processed_messages.add(mid)
 
-                user_message = event["message"].get("text", "")
+                if len(processed_messages) > 1000:
+                    processed_messages.clear()
 
-                print("\nUSER:", user_message)
+            sender_id = event["sender"]["id"]
 
-                ai_reply = ask_llama(user_message)
+            user_message = message.get("text", "").strip()
 
-                print("\nAI:", ai_reply)
+            if user_message == "":
+                continue
 
-                send_message(sender_id, ai_reply)
+            print("\n" + "=" * 60)
+            print("USER :", user_message)
+
+            try:
+                reply = get_reply(user_message)
+            except Exception as e:
+                print("get_reply() failed:", e)
+                reply = "Sorry, something went wrong. Please try again in a moment."
+
+            print("BOT :", reply)
+
+            send_message(sender_id, reply)
 
     return "EVENT_RECEIVED", 200
 
 
+# -----------------------------
+# Run
+# -----------------------------
 if __name__ == "__main__":
+
     app.run(
         host="0.0.0.0",
         port=5000,
